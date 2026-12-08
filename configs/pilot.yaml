@@ -1,0 +1,24 @@
+run: pilot
+simulation: TNG50-1
+seed: 243991
+selection_product: idealized
+selection_view: v3
+histories: 20
+image_snapshots: [72, 78, 84, 91]
+views: [v3]
+products: [idealized]
+workers: 4
+request_interval_seconds: 1.0
+transfer_gib: 8
+disk_reserve_gib: 3
+full_trees: true
+api_audit_histories: 3
+bulk_metadata: true
+physical_fov_kpc: 40
+rgb:
+  size: 512
+  patch_size: 16
+  arcsec_per_pixel: 0.262
+  scales: [2.2, 3.4, 6.0]
+  offset: 0.03
+  stretch: 20

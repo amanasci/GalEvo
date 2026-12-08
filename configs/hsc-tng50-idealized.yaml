@@ -1,0 +1,25 @@
+# Verified against authenticated TNG50-1 idealized v3 FITS.
+idealized:
+  identity_headers:
+    simulation: SIMTAG
+    snapshot: SNAPNUM
+    subfind: SUBHALO
+    view: CAMERA
+  primary_headers:
+    redshift: REDSHIFT
+    physical_kpc_per_pixel: CDELT1
+    camera_inclination: INCL
+    camera_azimuth: AZIM
+    camera_roll: ROLL
+  physical_wcs: true
+  # Native 99.0 values are retained. Derivatives interpret this observed ceiling
+  # as zero flux. At AB magnitude 99 the literal flux is negligible as well.
+  magnitude_zero_marker: 99.0
+  bands:
+    clauds_u: {hdu: CFHT_MEGACAM.U, label_key: FILTER, label: CFHT_MegaCam.u}
+    hsc_g: {hdu: SUBARU_HSC.G, label_key: FILTER, label: Subaru_HSC.g}
+    hsc_r: {hdu: SUBARU_HSC.R, label_key: FILTER, label: Subaru_HSC.r}
+    megacam_r: {hdu: CFHT_MEGACAM.R, label_key: FILTER, label: CFHT_MegaCam.r}
+    hsc_i: {hdu: SUBARU_HSC.I, label_key: FILTER, label: Subaru_HSC.i}
+    hsc_z: {hdu: SUBARU_HSC.Z, label_key: FILTER, label: Subaru_HSC.z}
+    hsc_y: {hdu: SUBARU_HSC.Y, label_key: FILTER, label: Subaru_HSC.Y}

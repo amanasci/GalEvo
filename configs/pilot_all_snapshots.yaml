@@ -1,0 +1,25 @@
+run: pilot_all_snapshots
+simulation: TNG50-1
+seed: 243991
+descendants: [9, 13, 70305, 101487, 101525, 175620, 321719, 430217, 454107, 454851, 483454, 485700, 500401, 648200, 650347, 651993, 654314, 686931, 691216, 703921]
+selection_product: idealized
+selection_view: v3
+histories: 20
+image_snapshots: all
+views: [v3]
+products: [idealized]
+workers: 4
+request_interval_seconds: 1.0
+transfer_gib: 12
+disk_reserve_gib: 3
+full_trees: true
+api_audit_histories: 3
+bulk_metadata: true
+physical_fov_kpc: 40
+rgb:
+  size: 512
+  patch_size: 16
+  arcsec_per_pixel: 0.262
+  scales: [2.2, 3.4, 6.0]
+  offset: 0.03
+  stretch: 20
