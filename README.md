@@ -1,16 +1,17 @@
-# Galaxy evolution dataset
+# GalEvo
 
-CPU-only Phase I collection of IllustrisTNG SubLink main progenitor branches and official Bottrell HSC-SSP synthetic images. The workspace includes the implemented pipeline, verified live TNG50-1 smoke data, original merger trees, and fixture coverage. [Production status](reports/dataset_summary.md)
+GalEvo builds **time-ordered galaxy image datasets** from IllustrisTNG. Choose a sample or supply descendant IDs, follow each galaxy's SubLink main progenitor branch, and export **512×512 Legacy-style RGB JPEGs** at the snapshots you select. Every image is linked to its galaxy, redshift, stellar mass, star formation rate, and specific star formation rate. Missing images are recorded alongside the physical measurements that remain available.
 
-The Git repository contains code, configurations, tests and reports. Source FITS, survey calibration files, rendered products and model checkpoints are stored separately under the local data root. Some report links point to these local artifacts. To render from a fresh checkout, collect the source images and supply a local calibration bundle with `--calibration`.
+The renderer uses the official idealized HSC g/r/z mocks, applies a measured PSF in each band and adds co-located sky residuals from Legacy Surveys DR8 South. HSC passbands approximate DECam. GalEvo also retains the original FITS, linear-flux arrays and coverage maps for scientific checks. Collection and rendering run on CPU. [Pilot results](reports/legacy_render_pilot.md)
 
 ## Set up
 
 ```sh
+git clone https://github.com/amanasci/GalEvo.git
+cd GalEvo
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install -e '.[test]'
-python -m pytest -q
+python -m pip install -e .
 ```
 
 [Register or sign in](https://www.tng-project.org/users/register/) to obtain your IllustrisTNG API key. Inject it into the local process environment or use a configured runtime secret. In Bash, interactive entry keeps the value out of shell history and files.
@@ -24,6 +25,31 @@ df -h "$PWD"
 ```
 
 Prefer a verified persistent, sufficiently large volume for `GALAXY_DATA_ROOT` when available. Keep an export or backup of the workspace and manifests before any Cloud stop or machine replacement. Choose the same root in subsequent sessions to reuse source objects. The acquisition lock expects a local POSIX filesystem with flock semantics.
+
+## Make your first JPEG dataset
+
+The smoke config selects two TNG50-1 galaxies at snapshot 91 and requests four image epochs from each branch. Check the catalogue's `availability.parquet` before starting the FITS transfer. Prepare a [local DR8 calibration bundle](#prepare-the-dr8-calibration) before running `render`.
+
+```sh
+galaxy-evolution catalogue --config configs/smoke.yaml
+galaxy-evolution build --config configs/smoke.yaml --fits-mapping configs/hsc-tng50-idealized.yaml
+galaxy-evolution render --run smoke --previews
+```
+
+The render command prints the manifest path under `manifests/smoke/renders/` in your data root. The manifest points to each JPEG and includes the physical metadata and availability status. The Git repository contains code, configurations, tests and reports. The raw FITS, calibration bundle and generated products live in the local data root.
+
+### Choose your galaxies and snapshots
+
+Use `histories` and `seed` for deterministic sampling, or set `descendants` to specific snapshot-91 Subfind IDs. Set `image_snapshots` to an explicit list or to `all` for the full interval from snapshot 72 through 91. For example, this config excerpt selects two named branches and requests all 20 epochs.
+
+```yaml
+run: two_galaxies_all_snapshots
+histories: 2
+descendants: [648200, 650347]
+image_snapshots: all
+```
+
+Copy the remaining settings from `configs/smoke.yaml`. To reproduce the exact 20-family extension, use [`configs/pilot_all_snapshots.yaml`](configs/pilot_all_snapshots.yaml). [Full-window inventory and storage measurements](reports/pilot_all_snapshots.md)
 
 ## Collect in stages
 
@@ -100,8 +126,6 @@ The pilot calibration is under `data/legacy_calibration/pilot`. Rendering an exi
 galaxy-evolution render --run pilot --previews
 # Use the manifest path printed by render.
 galaxy-evolution validate-render --manifest PATH_TO_RENDER_IMAGES_PARQUET
-# Rebuild the calibration from the cached DR8 coadds and prior PSF calibration.
-galaxy-evolution calibrate-legacy --output /tmp/pilot-calibration
 ```
 
 The render command prints the manifest path and coverage and storage statistics. The output directory contains `images.parquet`, `profile.json`, `summary.json`, and the JPEGs, floating-point flux arrays and coverage maps. `validate-render` adds `validation.json`. For another data root, copy the calibration directory or supply it with `--calibration`. Repeating a render verifies and reuses file checksums. `--noise-mode paired` uses the same sky tile across epochs of each lineage and view for a controlled comparison.
@@ -116,6 +140,17 @@ coverage = dataset.get_image("TNG50-1:91:9", 72, representation="legacy_coverage
 ```
 
 The render manifest keeps requested missing epochs and matched properties including stellar, gas and halo mass, SFR, sSFR, and central/satellite status. The complete physical records are in the source run's `history.parquet`. Rendered `g/r/z` arrays contain simulated light plus residual sky in nanomaggies per pixel. Native HSC arrays are retained in their original units. The 512×512 JPEGs use the DR8 RGB transfer, 0.262 arcsec/pixel, an empirical PSF for each band and a co-located DR8 residual sky tile. Check `coverage_mean`, `coverage_center_mean` and the support maps when comparing epochs. [Rendering design and limitations](docs/legacy_pipeline_plan.md) · [Decision log](docs/research_log.md)
+
+### Prepare the DR8 calibration
+
+Reuse a GalEvo calibration directory containing `calibration.npz` and `calibration.json`, or build it from DR8 South brick `1501p020`. Put that brick's `image`, `invvar`, `psfsize` and `model` FITS products for `g`, `r`, and `z`, its `maskbits` FITS, and `tractor-1501p020.fits` in the same source folder. With the setup above, the default paths are as follows. [Public DR8 coadds](https://portal.nersc.gov/cfs/cosmo/data/legacysurvey/dr8/south/coadd/150/1501p020/) · [Tractor catalogue](https://portal.nersc.gov/cfs/cosmo/data/legacysurvey/dr8/south/tractor/150/tractor-1501p020.fits)
+
+```sh
+python scripts/phase2/calibrate_dr8.py "$GALAXY_DATA_ROOT/phase2/sources/dr8-1501p020" "$GALAXY_DATA_ROOT/phase2"
+galaxy-evolution calibrate-legacy
+```
+
+These calibration steps use survey data and run without AstroPT weights. The default render uses the bundle in `legacy_calibration/pilot/` under the data root. Supply `--calibration PATH` to use a bundle stored elsewhere.
 
 ### Extend the sample
 
